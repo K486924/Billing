@@ -1,0 +1,25 @@
+{
+  "name": "Baba Shoes",
+  "short_name": "Baba Shoes",
+  "description": "Billing, stock and accounts for Baba Shoes",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1b1511",
+  "theme_color": "#3a281f",
+  "icons": [
+    {
+      "src": "app1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "app2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
