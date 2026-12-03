@@ -207,7 +207,7 @@ function delPay(i){const x=S.payments[i];if(!x)return;if(!confirm('Delete this p
 function pay(nm){const a=+prompt('Payment amount');if(!a)return;S.payments.push({party:nm,amount:a,date:today(),note:prompt('Note (optional)')||''});save();render()}
 function payAsk(){const nm=(prompt('Party name')||'').trim();if(!nm)return;if(!S.parties.find(p=>p.name==nm))return toast('No such party. Add it in Accounts.');pay(nm);go('party',nm)}
 function tog(k,a,b){S.settings.sort[k]=(S.settings.sort[k]||a)==a?b:a;save();render()}
-function auto(){try{localStorage.setItem('babashoes_auto',JSON.stringify(S))}catch(e){}}
+function auto(){}
 function tol(t){try{return JSON.parse(t)}catch(e){}const i=t.indexOf('"bills"');if(i<0)return null;let dep=0,st=-1,q=false,x=false,o=[];for(let p=t.indexOf('[',i)+1;p<t.length&&p>0;p++){const c=t[p];if(q){if(x)x=false;else if(c=='\\')x=true;else if(c=='"')q=false;continue}if(c=='"')q=true;else if(c=='{'){if(!dep)st=p;dep++}else if(c=='}'){dep--;if(!dep)try{o.push(JSON.parse(t.slice(st,p+1)))}catch(e){}}else if(c==']'&&!dep)break}return{bills:o,cut:true}}
 const P=[6,5,4,1];let PT={s:'',b:'',a:''},ce='',ca=0;
 function stockOf(d){const s=d&&d.stock;if(Array.isArray(s))return s;if(s&&s.counts){const B={},A={};(s.brands||[]).forEach(b=>B[b.id]=b.name);(s.articles||[]).forEach(a=>A[a.id]={n:a.n,brand:B[a.b]||''});return Object.keys(s.counts).map(k=>{const p=k.split('|'),a=A[p[0]],c=s.counts[k];return a&&{id:uid(),aid:p[0],brand:a.brand,n:a.n,color:p[1],c:c,pairs:c[0]*6+c[1]*5+c[2]*4+(c[3]||0)}}).filter(Boolean)}return null}
