@@ -210,7 +210,7 @@ document.addEventListener('touchstart',st,{passive:true});document.addEventListe
 document.addEventListener('mousedown',st);document.addEventListener('mousemove',mv);
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-pi]'))e.preventDefault()})})();
 function delPay(i){const x=S.payments[i];if(!x)return;if(!confirm('Delete this payment of '+R(x.amount)+' ('+x.date+')?'))return;S.payments.splice(i,1);save();toast('Payment deleted');render()}
-function pay(nm){const a=+prompt('Payment amount');if(!a||!Number.isFinite(a))return;const d=prompt('Payment date (YYYY-MM-DD)',today());if(d===null)return;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(d)||new Date(d+'T00:00:00').toISOString().slice(0,10)!==d)return toast('Enter a valid date (YYYY-MM-DD)');const note=prompt('Note (optional)');if(note===null)return;S.payments.push({party:nm,amount:a,date:d,note:note.trim()});save();render()}
+function pay(nm){const a=+prompt('Payment amount');if(!a||!Number.isFinite(a))return;const d=prompt('Payment date (YYYY-MM-DD)',today());if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||new Date(d+'T00:00:00').toISOString().slice(0,10)!==d)return toast('Enter a valid date (YYYY-MM-DD)');const note=prompt('Note (optional)');if(note===null)return;S.payments.push({party:nm,amount:a,date:d,note:note.trim()});save();render()}
 function payAsk(){const nm=(prompt('Party name')||'').trim();if(!nm)return;if(!S.parties.find(p=>p.name==nm))return toast('No such party. Add it in Accounts.');pay(nm);go('party',nm)}
 function tog(k,a,b){S.settings.sort[k]=(S.settings.sort[k]||a)==a?b:a;save();render()}
 function auto(){}
