@@ -60,10 +60,10 @@ const odoValues=Object.create(null);
 function paintOdo(el,value,previous){
  const next=String(value);el.dataset.odoValue=next;el.classList.add('odo');
  if(previous==null||String(previous)===next){el.textContent=next;return}
- const size=Math.max(String(previous).length,next.length),a=String(previous).padStart(size,' '),b=next.padStart(size,' ');
- el.innerHTML=Array.from(b).map((ch,i)=>{
-  if(!/\\d/.test(ch))return '<span>'+E(ch)+'</span>';
-  const from=/\\d/.test(a[i])?+a[i]:0,to=+ch;
+ const oldDigits=String(previous).match(/\d/g)||[],newDigits=next.match(/\d/g)||[];let digitIndex=0;
+ el.innerHTML=Array.from(next).map(ch=>{
+  if(!/\d/.test(ch))return '<span>'+E(ch)+'</span>';
+  const oldIndex=oldDigits.length-newDigits.length+digitIndex++,from=oldDigits[oldIndex]===undefined?0:+oldDigits[oldIndex],to=+ch;
   return '<span class="odigit"><span class="odigit-track" data-to="'+to+'" style="transform:translateY(-'+from+'em)">'+Array.from({length:10},(_,d)=>'<span>'+d+'</span>').join('')+'</span></span>';
  }).join('');
  requestAnimationFrame(()=>el.querySelectorAll('.odigit-track').forEach(t=>t.style.transform='translateY(-'+t.dataset.to+'em)'));
