@@ -88,7 +88,7 @@ function initOdometers(){
 
 const brands=()=>[...new Set([...S.stock.map(s=>s.brand),...(S.extraBrands||[])])].sort(C);
 const opts=(l,s,ph)=>`<option value="">${ph}</option>`+l.map(x=>`<option${x==s?' selected':''}>${E(x)}</option>`).join('');
-const H=t=>`<header><button class=fsb onclick="fs()" title="Fullscreen">⛶</button>${t}<button class=cbtn onclick="calcW()">🧮</button></header>`,find=i=>S.stock.find(s=>s.brand==i.brand&&s.n==i.n&&s.color==i.color);
+const H=t=>`<header>${t}<button class=cbtn onclick="calcW()">🧮</button></header>`,find=i=>S.stock.find(s=>s.brand==i.brand&&s.n==i.n&&s.color==i.color);
 function due(p){const pay=S.payments.filter(x=>x.party==p.name).reduce((a,x)=>a+ +x.amount,0);
 if(p.type=='mf')return(+p.opening||0)+S.buys.filter(b=>b.mf==p.name).reduce((a,b)=>a+b.pairs*b.rate,0)+S.lots.filter(b=>b.mf==p.name).reduce((a,b)=>a+(+b.amount||0),0)-pay;
 return(+p.opening||0)+S.bills.filter(b=>b.cr&&b.party==p.name).reduce((a,b)=>a+(b.total-(b.oldFromAccount?(+b.old||0):0))-(+b.paid||0),0)-pay}
@@ -324,8 +324,6 @@ function render(){const y=scrollY;$('#app').innerHTML=V_[V]();initOdometers();co
 function go(v,c){SO=false;V=v;Cur=c;SP='';scrollTo(0,0);render()}
 function back(){if($('#bottomSheet'))return closeBottomSheet();if(SO)return closeSt();if(V=='inv'&&T.i=='stock'&&T.br){T.br=null;return render()}if(V!='home')return go('home');if(Date.now()-lastBack<2000)return window.close();lastBack=Date.now();toast('Press back again to exit')}
 history.pushState({},'');addEventListener('popstate',()=>{history.pushState({},'');back()});
-document.addEventListener('pointerdown',()=>{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})},{once:true});
-function fs(){const d=document,e=d.documentElement,rq=e.requestFullscreen||e.webkitRequestFullscreen,ex=d.exitFullscreen||d.webkitExitFullscreen;try{if(d.fullscreenElement||d.webkitFullscreenElement)Promise.resolve(ex.call(d)).catch(()=>{});else if(rq)Promise.resolve(rq.call(e)).catch(()=>toast('Fullscreen blocked'));else toast('Fullscreen is not supported here')}catch(x){toast('Fullscreen blocked')}}
 function bkCard(){const lb=S.settings.lastBackup,d=lb?Math.round((new Date(today())-new Date(lb))/864e5):null,bad=d==null||d>3;return `<div class=card>Last encrypted backup: <b class="${bad?'rd':'gr'}">${lb?(d<1?'today':d+' day'+(d>1?'s':'')+' ago'):'never'}</b>${bad?'<br><span class=rd>Create an encrypted backup to keep your data safe.</span>':''}<button class=p style="margin-top:8px" onclick="encryptedViewerBackup()">🔒 Create encrypted backup</button></div>`}
 function autoBk(){}
 function hp(s){let x=5381;for(const c of 'bs'+s)x=((x<<5)+x+c.charCodeAt(0))|0;return String(x)}
@@ -334,6 +332,6 @@ function delPin(){if(hp(prompt('Current PIN')||'')!=S.settings.pin)return toast(
 function lock(){if($('#lk'))return;const d=document.createElement('div');d.id='lk';d.innerHTML=`<div class=card><b>${E(S.settings.shop)}</b><br><span class=mu>Enter PIN</span><input id=lp type=password inputmode=numeric maxlength=6 onkeydown="if(event.key=='Enter')tryPin()"><button class=p onclick="tryPin()">Unlock</button></div>`;document.body.appendChild(d)}
 function tryPin(){const v=$('#lp').value;if(hp(v)==S.settings.pin)$('#lk').remove();else{$('#lp').value='';toast('Wrong PIN')}}
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(S.settings.pin&&Date.now()-hid>60000)lock()});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){let hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)toast('Billing update ready. Close and reopen the app to use the latest version.');hadController=true});navigator.serviceWorker.register('sw.js').then(reg=>reg.update()).catch(()=>{});}
 ui();go('home');if(S.settings.pin)lock();
 </script></body></html>
