@@ -143,7 +143,7 @@ function avail(b,n,c,self){let v=base(b,n,c);D.items.forEach(it=>(it.arts||[]).f
 function syncQty(i){const it=D.items[i],t=(it.arts||[]).reduce((a,x)=>a+(+x.pairs||0),0);if(t>0)it.qty=t}
 
 function billProductPick(i,it){const cat=it.category||'Uncategorized',cats=['Uncategorized',...S.categories],bs=brands().filter(b=>(S.brandCategories[b]||'Uncategorized')===cat);return `<label>Category</label><select onchange="setCat(${i},this.value)">${opts(cats,cat,'Choose category…')}</select><div class=g2><select onchange="setNm(${i},this.value)"><option value="">Choose brand…</option>${bs.map(b=>`<option value="${E(b)}"${b==it.name?' selected':''}>${E(b)}</option>`).join('')}</select><button class=x onclick="D.items.splice(${i},1);render()">✕</button></div>`}
-function setCat(i,v){const it=D.items[i];it.category=v==='Uncategorized'?'':v;it.name='';it.arts=[];render()}
+function setCat(i,v){const it=D.items[i];it.category=v==='Uncategorized'?'':v;it.name='';it.arts=[];it.qty='';render()}
 function setNm(i,v){const it=D.items[i],b=brandOf(v);it.name=b||v;if(b)it.category=S.brandCategories[b]||'';it.arts=(it.arts||[]).filter(a=>a.brand==b);if(b&&!it.arts.length)it.arts.push({brand:b,n:'',color:'',pairs:''});render()}
 function addRow(i){const it=D.items[i],b=brandOf(it.name);if(!b)return toast('Pick a product from your stock first');it.arts.push({brand:b,n:'',color:'',pairs:''});render()}
 function delRow(i,j){D.items[i].arts.splice(j,1);syncQty(i);render()}
