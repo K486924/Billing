@@ -333,5 +333,67 @@ function lock(){if($('#lk'))return;const d=document.createElement('div');d.id='l
 function tryPin(){const v=$('#lp').value;if(hp(v)==S.settings.pin)$('#lk').remove();else{$('#lp').value='';toast('Wrong PIN')}}
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(S.settings.pin&&Date.now()-hid>60000)lock()});
 if('serviceWorker' in navigator){let hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)toast('Billing update ready. Close and reopen the app to use the latest version.');hadController=true});navigator.serviceWorker.register('sw.js').then(reg=>reg.update()).catch(()=>{});}
+
+let IF={from:'',to:''},ResolveIndex=0;
+function unresolvedItems(){
+ const out=[];
+ S.bills.forEach((b,bi)=>(b.items||[]).forEach((it,ii)=>{
+  const known=brandOf(it.name);
+  if(!it.category||!known||b.offline||!(it.arts||[]).length)out.push({b,it,bi,ii});
+ }));
+ return out.sort((a,b)=>(a.b.date||'').localeCompare(b.b.date||'')||(+a.b.no||0)-(+b.b.no||0));
+}
+function resolveBrands(current){
+ return [...new Set([...brands(),...S.bills.flatMap(b=>(b.items||[]).map(it=>String(it.name||'').trim()).filter(Boolean)),String(current||'').trim()].filter(Boolean))].sort(C);
+}
+function resolveSave(){
+ const q=unresolvedItems(),e=q[Math.min(ResolveIndex,q.length-1)];
+ if(!e)return render();
+ const cat=$('#resolveCat').value,brand=$('#resolveBrand').value;
+ if(!cat||!brand)return toast('Choose both category and brand');
+ e.it.category=cat;e.it.name=brand;
+ if(!Array.isArray(S.extraBrands))S.extraBrands=[];
+ if(!brands().some(x=>x.toLowerCase()==brand.toLowerCase()))S.extraBrands.push(brand);
+ S.brandCategories[brand]=S.brandCategories[brand]||cat;
+ save();ResolveIndex=0;toast('Product classified');render();
+}
+function addTask(){
+ const v=$('#taskInput').value.trim();if(!v)return;
+ if(!Array.isArray(S.settings.tasks))S.settings.tasks=[];
+ S.settings.tasks.push({id:uid(),text:v,done:false});save();render();
+}
+function toggleTask(id,on){const t=(S.settings.tasks||[]).find(x=>x.id==id);if(t){t.done=!!on;save();render()}}
+function deleteTask(id){S.settings.tasks=(S.settings.tasks||[]).filter(x=>x.id!=id);save();render()}
+const oldHome=V_.home,oldMore=V_.more;
+V_.home=function(){
+ let h=oldHome(),tasks=Array.isArray(S.settings.tasks)?S.settings.tasks:[];
+ const notes='<h3>Notes & tasks</h3><div class=card><div class=g2><input id=taskInput placeholder="Add a to-do or task…" onkeydown="if(event.key===\\'Enter\\')addTask()"><button class=p style="flex:0 0 76px" onclick="addTask()">＋ Add</button></div>'+
+ (tasks.map(t=>'<div class=row><label style="display:flex;align-items:center;gap:8px;flex:1;margin:0"><input type=checkbox style="width:auto" '+(t.done?'checked':'')+' onchange="toggleTask(\\''+E(t.id)+'\\',this.checked)"><span style="'+(t.done?'text-decoration:line-through;opacity:.6':'')+'">'+E(t.text)+'</span></label><button class=art-remove onclick="deleteTask(\\''+E(t.id)+'\\')">✕</button></div>').join('')||'<span class=mu>No tasks yet. Add one above.</span>')+'</div>';
+ return h.replace('<button class=p onclick="quickActions()">＋ Quick actions</button>','<button class=p onclick="quickActions()">＋ Quick actions</button>'+notes);
+};
+V_.more=function(){
+ let h=oldMore();
+ return h.replace("['data','💾 Data management'","['resolve','🧾 Resolve old articles','Classify unresolved products across all past bills'],['data','💾 Data management'");
+};
+V_.resolve=function(){
+ const q=unresolvedItems(),e=q[Math.min(ResolveIndex,Math.max(0,q.length-1))];
+ if(!e)return H('Resolve old articles')+'<div class=card><b class=gr>All caught up.</b><br><span class=mu>No unresolved product entries remain across your historical bills.</span></div><button onclick="go(\\'more\\')">Back to More</button>';
+ const b=e.b,it=e.it,bs=resolveBrands(it.name);
+ return H('Resolve old articles')+'<div class=card><div class=row><b>'+q.length+' unresolved product entries</b><span class=mu>'+(ResolveIndex+1)+' of '+q.length+'</span></div><b>Bill #'+E(b.no)+' · '+E(b.party)+'</b><div class=mu>'+E(b.date)+' · '+R(it.rate)+' × '+n(it.qty)+'</div><h3>'+E(it.name||'Unnamed product')+'</h3><label>Category</label><select id=resolveCat><option value="">Choose category…</option>'+S.categories.map(x=>'<option value="'+E(x)+'" '+(it.category==x?'selected':'')+'>'+E(x)+'</option>').join('')+'</select><label>Brand</label><select id=resolveBrand><option value="">Choose brand…</option>'+bs.map(x=>'<option value="'+E(x)+'" '+(it.name==x?'selected':'')+'>'+E(x)+'</option>').join('')+'</select><div class=mu>Brand choices include current stock brands and product names found in historical bills.</div><button class=p onclick="resolveSave()">Save classification</button><div class=g2><button onclick="ResolveIndex=Math.max(0,ResolveIndex-1);render()">Previous</button><button onclick="ResolveIndex++;render()">Skip</button></div></div><button onclick="go(\\'more\\')">Back to More</button>';
+};
+V_.ins=function(){
+ const bills=S.bills.filter(b=>(!IF.from||b.date>=IF.from)&&(!IF.to||b.date<=IF.to));
+ const items=bills.flatMap(b=>(b.items||[]).map(it=>({b,it})));
+ const sales=bills.reduce((a,b)=>a+(+b.total||0),0),pairs=items.reduce((a,x)=>a+(+x.it.qty||0),0),profit=bills.reduce((a,b)=>a+(+b.profit||0),0),avg=bills.length?sales/bills.length:0;
+ const group=(key,amount)=>{
+  const g={};items.forEach(({b,it})=>{const k=key(b,it)||'Uncategorised';g[k]=(g[k]||0)+amount(b,it)});
+  return Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>'<div class=row><span>'+E(x[0])+'</span><b>'+R(x[1])+'</b></div>').join('')||'<span class=mu>No entries in this period.</span>';
+ };
+ return H('Insights')+'<div class=card><b>Date range</b><div class=g2><input type=date value="'+E(IF.from)+'" onchange="IF.from=this.value;render()"><input type=date value="'+E(IF.to)+'" onchange="IF.to=this.value;render()"></div><button onclick="IF={from:\\'\\',to:\\'\\'};render()">Clear date filter</button><span class=mu>'+bills.length+' bills included</span></div>'+
+ '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class=card>Sales<div class=big>'+R(sales)+'</div></div><div class=card>Profit entered<div class="big gr">'+R(profit)+'</div></div><div class=card>Pairs sold<div class=big>'+n(pairs)+'</div></div><div class=card>Average bill<div class=big>'+R(avg)+'</div></div></div>'+
+ '<div class=card><div class=row>Total bills<b>'+bills.length+'</b></div><div class=row>Customers owe you<b class=gr>'+R(sumDue('cu'))+'</b></div><div class=row>You owe manufacturers<b class=rd>'+R(sumDue('mf'))+'</b></div><div class=row>Current stock<b>'+n(S.stock.reduce((a,s)=>a+(+s.pairs||0),0))+' pairs</b></div></div>'+
+ '<h3>Sales by category</h3><div class=card>'+group((b,it)=>it.category,(b,it)=>(+it.rate||0)*(+it.qty||0))+'</div><h3>Sales by brand / product</h3><div class=card>'+group((b,it)=>(it.arts||[])[0]?.brand||it.name,(b,it)=>(+it.rate||0)*(+it.qty||0))+'</div><h3>Sales by party</h3><div class=card>'+group(b=>b.party,(b,it)=>(+it.rate||0)*(+it.qty||0))+'</div><div class=mu>Profit is shown only where entered. Outstanding balances and current stock are all-time figures, not date-filtered.</div>';
+};
+
 ui();go('home');if(S.settings.pin)lock();
 </script></body></html>
