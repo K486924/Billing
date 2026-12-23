@@ -246,10 +246,10 @@ txt(S.settings.shop||'BABA SHOES',M+155,130,76,true);txt('Wholesale Dealers in S
 txt('BILL',W-M-300,142,42,true);txt('No. '+b.no,W-M,142,27,false,'right');ln(W-M-300,94,W-M,94,4);ln(W-M-300,164,W-M,164,4);txt('Date: '+(b.date||''),W-M-300,210,26);
 if(start)txt('CONTINUED',W-M,300,23,true,'right');ln(M,310,W-M,310);
 txt('To,',M+8,370,34,true);txt(b.party||'',M+8,414,30);if(b.region)txt(b.region,M+8,452,25);
-const cols=[M,M+620,M+785,M+960,W-M],hy=tableY;
+const cols=[M,M+650,M+880,W-M],hy=tableY;
 ln(M,bodyY,W-M,bodyY,3);
-txt('PARTICULARS',(cols[0]+cols[1])/2,hy+46,32,true,'center');txt('Qty.',(cols[1]+cols[2])/2,hy+46,32,true,'center');txt('Amt.',(cols[2]+cols[3])/2,hy+46,32,true,'center');txt('Total',(cols[3]+cols[4])/2,hy+46,32,true,'center');
-part.forEach((it,i)=>{const y=bodyY+i*ROW;if(i)ln(M,y,W-M,y,2);let label=it.name||'Product';const arts=(it.arts||[]).map(a=>[a.n,a.color,a.pairs?'×'+a.pairs+' pairs':''].filter(Boolean).join(' ')).filter(Boolean).join(', ');if(arts)label+=' · '+arts;wrap(label,cols[1]-cols[0]-30,24).slice(0,2).forEach((v,j)=>txt(v,M+15,y+27+j*27,24));txt(it.qty,(cols[1]+cols[2])/2,y+38,26,false,'center');txt('₹'+n(it.rate),(cols[2]+cols[3])/2,y+38,25,false,'center');txt('₹'+n((+it.rate||0)*(+it.qty||0)),(cols[3]+cols[4])/2,y+38,25,false,'center')});
+txt('CATEGORY',(cols[0]+cols[1])/2,hy+46,32,true,'center');txt('Qty.',(cols[1]+cols[2])/2,hy+46,32,true,'center');txt('Rate',(cols[2]+cols[3])/2,hy+46,32,true,'center');
+part.forEach((it,i)=>{const y=bodyY+i*ROW;if(i)ln(M,y,W-M,y,2);const category=it.category||S.brandCategories[brandOf(it.name)]||'Uncategorized';wrap(category,cols[1]-cols[0]-30,24).slice(0,2).forEach((v,j)=>txt(v,M+15,y+27+j*27,24));txt(it.qty,(cols[1]+cols[2])/2,y+38,26,false,'center');txt('₹'+n(it.rate),(cols[2]+cols[3])/2,y+38,25,false,'center')});
 let bottom=bodyY+part.length*ROW;
 if(last){const sums=[];(b.charges||[]).filter(z=>+z.a).forEach(z=>sums.push([z.l||'Charge',+z.a]));if(+b.old)sums.push(['Old balance',+b.old]);sums.forEach(z=>{ln(W-M-430,bottom,W-M,bottom,2);txt(z[0],W-M-406,bottom+36,25);txt('₹'+n(z[1]),W-M-18,bottom+36,25,true,'right');bottom+=54});ln(W-M-430,bottom,W-M,bottom,2);
 [['Total',b.total,false],['Paid',b.paid,false],['NET TOTAL',b.total-b.paid,true]].forEach((z,i)=>{bottom+=i?66:62;ln(W-M-430,bottom-52,W-M,bottom-52,2);txt(z[0],W-M-406,bottom-10,z[2]?32:30,z[2]);txt('₹'+n(z[1]),W-M-18,bottom-10,z[2]?32:30,true,'right')});bottom+=45;txt('KEEP THIS BILL FOR FUTURE REFERENCE.',W/2,bottom,25,true,'center')}
