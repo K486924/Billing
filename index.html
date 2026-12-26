@@ -246,6 +246,7 @@ txt(S.settings.shop||'BABA SHOES',M+155,130,76,true);txt('Wholesale Dealers in S
 txt('BILL',W-M-300,142,42,true);txt('No. '+b.no,W-M,142,27,false,'right');ln(W-M-300,94,W-M,94,4);ln(W-M-300,164,W-M,164,4);txt('Date: '+(b.date||''),W-M-300,210,26);
 if(start)txt('CONTINUED',W-M,300,23,true,'right');ln(M,310,W-M,310);
 txt('To,',M+8,370,34,true);txt(b.party||'',M+8,414,30);if(b.region)txt(b.region,M+8,452,25);
+if(!start){const totalPairs=items.reduce((sum,it)=>sum+(Number(it.qty)||0),0);x.save();x.globalAlpha=0.12;txt('Total Pairs: '+n(totalPairs),M+700,440,38,true,'center');x.restore()}
 const cols=[M,M+650,M+880,W-M],hy=tableY;
 ln(M,bodyY,W-M,bodyY,3);
 txt('CATEGORY',(cols[0]+cols[1])/2,hy+46,32,true,'center');txt('Qty.',(cols[1]+cols[2])/2,hy+46,32,true,'center');txt('Rate',(cols[2]+cols[3])/2,hy+46,32,true,'center');
