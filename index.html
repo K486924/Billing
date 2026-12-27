@@ -88,7 +88,7 @@ function initOdometers(){
 
 const brands=()=>[...new Set([...S.stock.map(s=>s.brand),...(S.extraBrands||[])])].sort(C);
 const opts=(l,s,ph)=>`<option value="">${ph}</option>`+l.map(x=>`<option${x==s?' selected':''}>${E(x)}</option>`).join('');
-const H=t=>`<header>${t}<button class=cbtn onclick="calcW()">🧮</button></header>`,find=i=>S.stock.find(s=>s.brand==i.brand&&s.n==i.n&&s.color==i.color);
+const H=t=>`<header>${t}<button class=cbtn onpointerdown="calcPressStart(event)" onpointerup="calcPressEnd()" onpointercancel="calcPressEnd()" onpointerleave="calcPressEnd()" oncontextmenu="return false" onclick="calcTap()">🧮</button></header>`,find=i=>S.stock.find(s=>s.brand==i.brand&&s.n==i.n&&s.color==i.color);
 function due(p){const pay=S.payments.filter(x=>x.party==p.name).reduce((a,x)=>a+ +x.amount,0);
 if(p.type=='mf')return(+p.opening||0)+S.buys.filter(b=>b.mf==p.name).reduce((a,b)=>a+b.pairs*b.rate,0)+S.lots.filter(b=>b.mf==p.name).reduce((a,b)=>a+(+b.amount||0),0)-pay;
 return(+p.opening||0)+S.bills.filter(b=>b.cr&&b.party==p.name).reduce((a,b)=>a+(b.total-(b.oldFromAccount?(+b.old||0):0))-(+b.paid||0),0)-pay}
@@ -314,6 +314,7 @@ function bk(k){encryptedViewerBackup()}
 function ui(){const u=S.settings.ui||{},r=document.documentElement.style,m={hd:'--hd',ac:'--ac',bg:'--bg',cd:'--cd',tx:'--tx',ff:'--ff'};Object.keys(m).forEach(k=>u[k]?r.setProperty(m[k],u[k]):r.removeProperty(m[k]));u.fs?r.setProperty('--fs',u.fs+'px'):r.removeProperty('--fs');u.r!=null?r.setProperty('--r',u.r+'px'):r.removeProperty('--r')}
 function su(k,v){(S.settings.ui=S.settings.ui||{})[k]=v;save();ui()}
 function pre(i){S.settings.ui=[{},{bg:'#f3eee8',cd:'#fffaf4',hd:'#6b4630',ac:'#e0c3a8',tx:'#2a2019'},{bg:'#0e1621',cd:'#16212e',hd:'#1d3350',ac:'#7fb2e5',tx:'#e6edf5'}][i];save();ui();render()}
+let calcHoldTimer=null,calcLongPressed=false;function calcPressStart(e){if(e.pointerType==='mouse'&&e.button!==0)return;calcLongPressed=false;clearTimeout(calcHoldTimer);calcHoldTimer=setTimeout(()=>{calcLongPressed=true;location.href='capital.html'},600)}function calcPressEnd(){clearTimeout(calcHoldTimer);calcHoldTimer=null}function calcTap(){if(calcLongPressed){calcLongPressed=false;return}calcW()}
 function calcW(){if($('#cw'))return cclose();const d=document.createElement('div'),p=S.settings.cpos||{x:20,y:110};d.id='cw';d.style.left=p.x+'px';d.style.top=p.y+'px';
 d.innerHTML=`<div id=ch><span id=cg>🧮 Calculator</span><button onclick="$('#cw').classList.toggle('m')">–</button></div><div id=cb><div id=cd>0</div><div id=ck>${['AC','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='].map(k=>`<button class="${k=='0'?'k0':''}" onclick="ck('${k}')">${k}</button>`).join('')}</div></div>`;document.body.appendChild(d);ce='';
 const g=$('#cg');let o=null;g.onpointerdown=e=>{o={x:e.clientX-d.offsetLeft,y:e.clientY-d.offsetTop};g.setPointerCapture(e.pointerId)};g.onpointermove=e=>{if(!o)return;d.style.left=Math.max(0,Math.min(innerWidth-d.offsetWidth,e.clientX-o.x))+'px';d.style.top=Math.max(0,Math.min(innerHeight-d.offsetHeight,e.clientY-o.y))+'px'};g.onpointerup=()=>{o=null;S.settings.cpos={x:d.offsetLeft,y:d.offsetTop};save()}}
