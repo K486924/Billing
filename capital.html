@@ -185,7 +185,7 @@ async function importBulk(){
  if(opening&&opening.type==='opening'){openingAmount=opening.amount;entries=entries.filter(t=>t!==opening)}
  else if(entries.length&&entries[0].type==='bill'){openingAmount=0}
  const firstDate=entries[0]?.date||new Date();
- const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.trim(),openingAmount,openingDate:isoLocalDate(firstDate),entries:entries.map(t=>({id:String(t.sourceLine)+'-'+Math.random().toString(36).slice(2),type:t.type,date:isoLocalDate(t.date),amount:t.amount,note:t.note+(t.estimated?' [DATE ESTIMATED]':''),balance:t.balance,estimatedDate:t.estimated,sourceLine:t.sourceLine}))};
+ const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.trim(),openingAmount,openingDate:isoLocalDate(firstDate),bulkSource:$('#bulkText').value,bulkChecks:bulkPlan.checks,bulkWarnings:bulkPlan.warnings,entries:entries.map(t=>({id:String(t.sourceLine)+'-'+Math.random().toString(36).slice(2),type:t.type,date:isoLocalDate(t.date),amount:t.amount,note:t.note+(t.estimated?' [DATE ESTIMATED]':''),balance:t.balance,estimatedDate:t.estimated,sourceLine:t.sourceLine}))};
  parties.push(p);await saveLedger();alert('Imported '+p.entries.length.toLocaleString('en-IN')+' entries.');$('#bulkPreview').classList.add('hidden');bulkPlan=null;$('#bulkText').value='';renderList();
 }
 $('#previewBtn').addEventListener('click',()=>renderBulkPreview(buildBulkPlan()));
