@@ -18,7 +18,7 @@ button{cursor:pointer;font-weight:650}.primary{background:var(--accent);color:#2
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}.balance{font-size:25px;font-weight:750;font-variant-numeric:tabular-nums}.positive{color:var(--green)}.negative{color:var(--red)}
 .party{cursor:pointer;text-align:left;width:100%;display:block}.party strong{font-size:16px}.party small{display:block;color:var(--muted);margin-top:4px}
 .entry{display:grid;grid-template-columns:35px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}.sign{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px}.plus{background:#244532;color:#9ce0b5}.minus{background:#4a2929;color:#ffb0b0}
-.entry-title{font-weight:650}.entry-meta{color:var(--muted);font-size:12px;margin-top:3px}.entry-amount{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}.entry-balance{text-align:right;color:var(--muted);font-size:12px;margin-top:4px}
+.entry-title{font-weight:650}.entry-meta{color:var(--muted);font-size:12px;margin-top:3px}.entry-amount{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}.entry-balance{text-align:right;color:var(--muted);font-size:12px;margin-top:4px}.entry-delete{margin-top:7px;padding:5px 8px;width:auto;font-size:12px;background:transparent;color:var(--red);border-color:var(--line)}.entry-delete.armed{background:var(--red);color:#211710;border-color:var(--red)}
 .empty{text-align:center;color:var(--muted);padding:22px 8px}.hidden{display:none!important}
 @media(max-width:420px){main{padding:11px 10px 30px}.panel,.party{padding:12px}.grid{gap:8px}}
 
@@ -133,7 +133,7 @@ function renderDetail(){
  const p=parties.find(x=>x.id===activeId);if(!p)return showList();
  const bal=balance(p);$('#detailName').textContent=p.name;$('#currentBalance').textContent=money(bal);$('#currentBalance').className='balance '+(bal>=0?'positive':'negative');$('#entryCount').textContent=p.entries.length+' recorded entries';
  const rows=[{id:'opening',type:'opening',date:p.openingDate,note:'Starting balance',amount:p.openingAmount,balance:p.openingAmount},...p.entries.map(e=>({...e}))];const visibleRows=rows.slice(-200);
- $('#history').innerHTML=(rows.length>200?'<p class="hint">Showing the latest 200 of '+rows.length.toLocaleString('en-IN')+' ledger lines.</p>':'')+(visibleRows.length?visibleRows.map(e=>{const isPlus=e.type!=='payment';return '<div class="entry"><div class="sign '+(isPlus?'plus':'minus')+'">'+(e.type==='opening'?'•':isPlus?'+':'−')+'</div><div><div class="entry-title">'+(e.type==='opening'?'Opening balance':isPlus?'Bill / amount added':'Payment received')+'</div><div class="entry-meta">'+dateLabel(e.date)+(e.note?' · '+esc(e.note):'')+'</div></div><div><div class="entry-amount '+(isPlus?'positive':'negative')+'">'+(isPlus?'+':'−')+money(Math.abs(e.amount))+'</div><div class="entry-balance">Balance: '+money(e.balance)+'</div></div></div>'}).join('') :'<div class="empty">No entries recorded.</div>');
+  $('#history').innerHTML=(rows.length>200?'<p class="hint">Showing the latest 200 of '+rows.length.toLocaleString('en-IN')+' ledger lines.</p>':'')+(visibleRows.length?visibleRows.map(e=>{const isPlus=e.type!=='payment';return '<div class="entry"><div class="sign '+(isPlus?'plus':'minus')+'">'+(e.type==='opening'?'•':isPlus?'+':'−')+'</div><div><div class="entry-title">'+(e.type==='opening'?'Opening balance':isPlus?'Bill / amount added':'Payment received')+'</div><div class="entry-meta">'+dateLabel(e.date)+(e.note?' · '+esc(e.note):'')+'</div></div><div><div class="entry-amount '+(isPlus?'positive':'negative')+'">'+(isPlus?'+':'−')+money(Math.abs(e.amount))+'</div><div class="entry-balance">Balance: '+money(e.balance)+'</div>'+(e.type==='opening'?'':'<button type="button" class="entry-delete" data-delete="'+esc(e.id)+'">Delete</button>')+'</div></div>'}).join('') :'<div class="empty">No entries recorded.</div>');
 }
 $('#partyForm').addEventListener('submit',e=>{
  e.preventDefault();const name=$('#partyName').value.trim();if(!name)return;
@@ -152,6 +152,26 @@ $('#entryForm').addEventListener('submit',e=>{
 });
 $('#partyList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)showParty(b.dataset.open)});
 $('#backBtn').addEventListener('click',showList);
+ let pendingDeleteId=null,pendingDeleteTimer=null;
+ $('#history').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-delete]');if(!btn)return;
+  const id=btn.dataset.delete;
+  if(pendingDeleteId!==id){
+   clearTimeout(pendingDeleteTimer);pendingDeleteId=id;
+   $('#history').querySelectorAll('.entry-delete.armed').forEach(b=>{b.classList.remove('armed');b.textContent='Delete'});
+   btn.classList.add('armed');btn.textContent='Tap again';
+   pendingDeleteTimer=setTimeout(()=>{pendingDeleteId=null;const current=$('#history').querySelector('[data-delete="'+CSS.escape(id)+'"]');if(current){current.classList.remove('armed');current.textContent='Delete'}},2000);
+   return;
+  }
+  clearTimeout(pendingDeleteTimer);pendingDeleteTimer=null;pendingDeleteId=null;
+  if(!confirm('Delete this ledger entry? This will recalculate the balances after it.'))return;
+  const p=parties.find(x=>x.id===activeId);if(!p)return;
+  const index=p.entries.findIndex(x=>x.id===id);if(index<0)return;
+  p.entries.splice(index,1);
+  let running=Number(p.openingAmount||0);
+  p.entries.forEach(entry=>{running+=Number(entry.amount)||0;entry.balance=running});
+  await saveLedger();renderDetail();
+ });
 
 function parseBulkDate(s){if(!s)return null;let m=s.trim().match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(m){const d=new Date(+m[3],+m[2]-1,+m[1]);if(d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[1])return d}m=s.trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);if(m){const d=new Date(+m[1],+m[2]-1,+m[3]);if(d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3])return d}return null}
 function fmtDate(d){return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()}
