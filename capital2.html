@@ -11,7 +11,7 @@
 header{position:sticky;top:0;z-index:3;background:var(--head);padding:17px 16px;padding-top:calc(17px + env(safe-area-inset-top));font-size:19px;font-weight:750}
 main{max-width:760px;margin:auto;padding:14px 13px 40px}.muted{color:var(--muted);font-size:13px}.panel,.party{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:16px;margin:0 0 12px}label{display:block;color:var(--muted);font-size:13px;margin:0 0 5px}
-input,select,button{font:inherit;color:var(--text);background:#1b1511;border:1px solid var(--line);border-radius:9px;padding:12px;width:100%;min-width:0}
+input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;width:100%;min-width:0}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.full{grid-column:1/-1}
 button{cursor:pointer;font-weight:650}.primary{background:var(--accent);color:#211710;border-color:var(--accent)}.secondary{background:var(--head)}.back{width:auto;padding:7px 12px;margin:0 0 12px}
@@ -91,6 +91,23 @@ button{cursor:pointer;font-weight:650}.primary{background:var(--accent);color:#2
 <script>
 const KEY='babashoes_capital_v2';
 const $=s=>document.querySelector(s);
+const MAIN_THEME_KEY='babashoes_v2';
+function applyMainTheme(){
+ try{
+  const data=JSON.parse(localStorage.getItem(MAIN_THEME_KEY)||'null');
+  const u=data&&data.settings&&data.settings.ui||{};
+  const root=document.documentElement.style;
+  const defaults={bg:'#1b1511',cd:'#241e1a',hd:'#3a281f',ac:'#d8b8a0',tx:'#f0e6dc'};
+  const map={bg:'--bg',cd:'--panel',hd:'--head',ac:'--accent',tx:'--text'};
+  Object.keys(map).forEach(k=>root.setProperty(map[k],u[k]||defaults[k]));
+  root.setProperty('--line',u.bd||'#42352d');
+  root.setProperty('--muted',u.mu||'#a89888');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',u.hd||defaults.hd);
+ }catch(e){}
+}
+applyMainTheme();
+window.addEventListener('storage',e=>{if(e.key===MAIN_THEME_KEY)applyMainTheme()});
+
 const money=v=>'₹'+(Number(v)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
