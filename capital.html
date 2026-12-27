@@ -72,7 +72,7 @@ let parties=[];
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(saved))parties=saved}catch(e){}
 let activeId=null;
 function persist(){localStorage.setItem(KEY,JSON.stringify(parties))}
-function balance(p){return p.entries.reduce((sum,e)=>sum+e.amount,0)}
+function balance(p){return Number(p.openingAmount||0)+p.entries.reduce((sum,e)=>sum+e.amount,0)}
 function dateLabel(s){if(!s)return '—';const [y,m,d]=s.split('-');return d+'/'+m+'/'+y}
 function renderList(){
  $('#partyCount').textContent=parties.length+' '+(parties.length===1?'party':'parties');
