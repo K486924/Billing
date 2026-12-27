@@ -128,7 +128,7 @@ function renderList(){
  $('#partyList').innerHTML=parties.length?parties.map(p=>'<button class="party" data-open="'+esc(p.id)+'"><span class="row"><strong>'+esc(p.name)+'</strong><span class="balance '+(balance(p)>=0?'positive':'negative')+'">'+money(balance(p))+'</span></span><small>'+p.entries.length+' entries · Started '+dateLabel(p.openingDate)+'</small></button>').join(''):'<div class="empty">No parties yet. Add the first party above.</div>';
 }
 function showList(){activeId=null;$('#detailView').classList.add('hidden');$('#listView').classList.remove('hidden');renderList()}
-function showParty(id){activeId=id;$('#listView').classList.add('hidden');$('#detailView').classList.remove('hidden');renderDetail()}
+function showParty(id){activeId=id;const p=parties.find(x=>x.id===id);$('#entryDate').value=p?(p.entries.length?p.entries[p.entries.length-1].date:p.openingDate)||today():today();$('#listView').classList.add('hidden');$('#detailView').classList.remove('hidden');renderDetail()}
 function renderDetail(){
  const p=parties.find(x=>x.id===activeId);if(!p)return showList();
  const bal=balance(p);$('#detailName').textContent=p.name;$('#currentBalance').textContent=money(bal);$('#currentBalance').className='balance '+(bal>=0?'positive':'negative');$('#entryCount').textContent=p.entries.length+' recorded entries';
@@ -148,7 +148,7 @@ $('#entryForm').addEventListener('submit',e=>{
  const type=$('#entryType').value;const signed=type==='payment'?-amount:amount;
  const next=balance(p)+signed;
  p.entries.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),type,date:$('#entryDate').value,amount:signed,note:$('#entryNote').value.trim(),balance:next});
- persist();e.target.reset();$('#entryDate').value=today();renderDetail();
+ const savedDate=$('#entryDate').value;persist();e.target.reset();$('#entryDate').value=savedDate||today();renderDetail();
 });
 $('#partyList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)showParty(b.dataset.open)});
 $('#backBtn').addEventListener('click',showList);
