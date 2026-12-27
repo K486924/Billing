@@ -164,7 +164,7 @@ $('#backBtn').addEventListener('click',showList);
    return;
   }
   clearTimeout(pendingDeleteTimer);pendingDeleteTimer=null;pendingDeleteId=null;
-  if(!confirm('Delete this ledger entry? This will recalculate the balances after it.'))return;
+  if(!confirm('Delete this ledger entry? This will recalculate the balances after it.')){renderDetail();return;}
   const p=parties.find(x=>x.id===activeId);if(!p)return;
   const index=p.entries.findIndex(x=>x.id===id);if(index<0)return;
   p.entries.splice(index,1);
