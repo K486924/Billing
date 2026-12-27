@@ -138,6 +138,7 @@ $('#backBtn').addEventListener('click',showList);
 
 function parseBulkDate(s){if(!s)return null;let m=s.trim().match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(m){const d=new Date(+m[3],+m[2]-1,+m[1]);if(d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[1])return d}m=s.trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);if(m){const d=new Date(+m[1],+m[2]-1,+m[3]);if(d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3])return d}return null}
 function fmtDate(d){return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()}
+function isoLocalDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dayNum(d){return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)}
 function fromDay(n){const d=new Date(n*86400000);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
 function median(a){a=[...a].sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:Math.round((a[a.length/2-1]+a[a.length/2])/2)}
@@ -166,7 +167,7 @@ function buildBulkPlan(){
  });
  const unresolved=rows.filter(r=>r.unresolved).length;if(unresolved)return {errors:['Some rows have no date and there are no nearby dated rows to estimate from. Add at least one dated row around them.'],rows};
  let running=null,transactions=[],checks=[],warnings=[];
- rows.forEach(r=>{if(r.type==='check'){if(running===null){running=r.amount;checks.push({line:r.line,ok:true,opening:true,expected:r.amount,actual:r.amount})}else{const ok=Math.abs(running-r.amount)<0.005;checks.push({line:r.line,ok,expected:r.amount,actual:running});if(!ok)warnings.push('Line '+r.line+' expected '+money(r.amount)+' but calculated '+money(running));}}else if(running===null){if(r.type!=='bill'){warnings.push('Line '+r.line+': first amount must be an opening balance.');return}running=0;transactions.push({date:r.date,type:'opening',amount:0,balance:0,note:'Bulk import opening balance (zero)',estimated:r.estimated,sourceLine:r.line});running+=r.amount;transactions.push({date:r.date,type:'bill',amount:r.amount,balance:running,note:'Bulk import',estimated:r.estimated,sourceLine:r.line})}else{running+=r.amount;transactions.push({date:r.date,type:r.type,amount:r.amount,balance:running,note:'Bulk import',estimated:r.estimated,sourceLine:r.line})}});
+ rows.forEach(r=>{if(r.type==='check'){if(running===null){running=r.amount;transactions.push({date:r.date,type:'opening',amount:r.amount,balance:running,note:'Opening balance from bulk import',estimated:r.estimated,sourceLine:r.line});checks.push({line:r.line,ok:true,opening:true,expected:r.amount,actual:r.amount})}else{const ok=Math.abs(running-r.amount)<0.005;checks.push({line:r.line,ok,expected:r.amount,actual:running});if(!ok)warnings.push('Line '+r.line+' expected '+money(r.amount)+' but calculated '+money(running));}}else if(running===null){if(r.type!=='bill'){warnings.push('Line '+r.line+': first amount must be an opening balance.');return}running=0;transactions.push({date:r.date,type:'opening',amount:0,balance:0,note:'Bulk import opening balance (zero)',estimated:r.estimated,sourceLine:r.line});running+=r.amount;transactions.push({date:r.date,type:'bill',amount:r.amount,balance:running,note:'Bulk import',estimated:r.estimated,sourceLine:r.line})}else{running+=r.amount;transactions.push({date:r.date,type:r.type,amount:r.amount,balance:running,note:'Bulk import',estimated:r.estimated,sourceLine:r.line})}});
  return {errors:[],rows,transactions,checks,warnings,ending:running,estimated:rows.filter(r=>r.estimated).length,checksCount:checks.length};
 }
 function renderBulkPreview(plan){
@@ -184,7 +185,7 @@ async function importBulk(){
  if(opening&&opening.type==='opening'){openingAmount=opening.amount;entries=entries.filter(t=>t!==opening)}
  else if(entries.length&&entries[0].type==='bill'){openingAmount=0}
  const firstDate=entries[0]?.date||new Date();
- const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.trim(),openingAmount,openingDate:firstDate.toISOString().slice(0,10),entries:entries.map(t=>({id:String(t.sourceLine)+'-'+Math.random().toString(36).slice(2),type:t.type,date:t.date.toISOString().slice(0,10),amount:t.amount,note:t.note+(t.estimated?' [DATE ESTIMATED]':''),balance:t.balance,estimatedDate:t.estimated,sourceLine:t.sourceLine}))};
+ const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.trim(),openingAmount,openingDate:isoLocalDate(firstDate),entries:entries.map(t=>({id:String(t.sourceLine)+'-'+Math.random().toString(36).slice(2),type:t.type,date:isoLocalDate(t.date),amount:t.amount,note:t.note+(t.estimated?' [DATE ESTIMATED]':''),balance:t.balance,estimatedDate:t.estimated,sourceLine:t.sourceLine}))};
  parties.push(p);await saveLedger();alert('Imported '+p.entries.length.toLocaleString('en-IN')+' entries.');$('#bulkPreview').classList.add('hidden');bulkPlan=null;$('#bulkText').value='';renderList();
 }
 $('#previewBtn').addEventListener('click',()=>renderBulkPreview(buildBulkPlan()));
