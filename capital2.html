@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a281f">
+<title>Capital Ledger · Baba Shoes</title>
+<style>
+:root{color-scheme:dark;--bg:#1b1511;--panel:#241e1a;--head:#3a281f;--accent:#d8b8a0;--text:#f0e6dc;--muted:#a89888;--green:#70c493;--red:#e08a8a;--line:#42352d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:3;background:var(--head);padding:17px 16px;padding-top:calc(17px + env(safe-area-inset-top));font-size:19px;font-weight:750}
+main{max-width:760px;margin:auto;padding:14px 13px 40px}.muted{color:var(--muted);font-size:13px}.panel,.party{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 12px}label{display:block;color:var(--muted);font-size:13px;margin:0 0 5px}
+input,select,button{font:inherit;color:var(--text);background:#1b1511;border:1px solid var(--line);border-radius:9px;padding:12px;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.full{grid-column:1/-1}
+button{cursor:pointer;font-weight:650}.primary{background:var(--accent);color:#211710;border-color:var(--accent)}.secondary{background:var(--head)}.back{width:auto;padding:7px 12px;margin:0 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.balance{font-size:25px;font-weight:750;font-variant-numeric:tabular-nums}.positive{color:var(--green)}.negative{color:var(--red)}
+.party{cursor:pointer;text-align:left;width:100%;display:block}.party strong{font-size:16px}.party small{display:block;color:var(--muted);margin-top:4px}
+.entry{display:grid;grid-template-columns:35px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}.sign{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px}.plus{background:#244532;color:#9ce0b5}.minus{background:#4a2929;color:#ffb0b0}
+.entry-title{font-weight:650}.entry-meta{color:var(--muted);font-size:12px;margin-top:3px}.entry-amount{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}.entry-balance{text-align:right;color:var(--muted);font-size:12px;margin-top:4px}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}.hidden{display:none!important}
+@media(max-width:420px){main{padding:11px 10px 30px}.panel,.party{padding:12px}.grid{gap:8px}}
+
+.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bulk-actions button{flex:1;min-width:130px}
+#bulkText{width:100%;min-height:190px;resize:vertical;line-height:1.55;font:13px ui-monospace,monospace}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}
+.preview-summary{padding:10px;border:1px solid var(--line);border-radius:10px;margin:10px 0;font-size:13px;line-height:1.6}
+.preview-table-wrap{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+.preview-table{width:100%;border-collapse:collapse;font-size:12px}.preview-table th,.preview-table td{padding:8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}.preview-table th{position:sticky;top:0;background:var(--head)}
+.status-estimated{color:#e6bd73}.status-verified{color:var(--green)}.danger{color:var(--red)}
+</style>
+</head>
+<body>
+<header>Capital ledger <span class="muted">· Baba Shoes</span></header>
+<main>
+<section id="listView">
+ <div class="row" style="margin:3px 2px 12px"><div><div class="muted">PARTY ACCOUNTS</div><div class="muted">Opening balances, bills and payments</div></div><div id="partyCount" class="muted"></div></div>
+ <div class="panel">
+  <h2>Add a party</h2>
+  <form id="partyForm" class="grid">
+   <div class="full"><label for="partyName">Party name</label><input id="partyName" required maxlength="70" placeholder="Enter party name"></div>
+   <div><label for="opening">Starting balance (₹)</label><input id="opening" type="number" step="0.01" value="0" required></div>
+   <div><label for="openingDate">Starting date</label><input id="openingDate" type="date" required></div>
+   <button class="primary full" type="submit">＋ Add party</button>
+  </form>
+ </div>
+ <div id="partyList"></div>
+ <div class="panel">
+  <h2>Bulk import / backup</h2>
+  <p class="hint">Paste one line per item: <b>DD-MM-YYYY | 40000</b> for the opening balance, <b>DD-MM-YYYY | (+)5000</b> for an addition, and <b>DD-MM-YYYY | 45000</b> for an expected balance check. Leave the date blank when it is missing.</p>
+  <div class="bulk-actions">
+   <button class="secondary" id="backupBtn" type="button">Download backup</button>
+   <button class="secondary" id="restoreBtn" type="button">Restore backup</button>
+   <input id="restoreFile" type="file" accept="application/json,.json" class="hidden">
+  </div>
+  <label for="bulkText">Bulk ledger text</label>
+  <textarea id="bulkText" spellcheck="false" placeholder="01-12-2026 | 40000&#10;03-12-2026 | (+)5000&#10;03-12-2026 | 45000&#10;08-12-2026 | (-)6000&#10;08-12-2026 | 39000"></textarea>
+  <p class="hint">A plain number after a transaction is treated as an expected balance, not another transaction. Date estimation uses nearby dated rows; estimated dates are flagged for review.</p>
+  <div class="bulk-actions">
+   <button class="primary" id="previewBtn" type="button">Preview import</button>
+   <button class="secondary" id="clearBulkBtn" type="button">Clear</button>
+  </div>
+  <div id="bulkPreview" class="hidden"></div>
+ </div>
+
+</section>
+<section id="detailView" class="hidden">
+ <button class="secondary back" id="backBtn">‹ All parties</button>
+ <div class="panel">
+  <div class="muted">CURRENT BALANCE</div>
+  <div class="row"><h2 id="detailName" style="margin:5px 0 0"></h2><div id="currentBalance" class="balance">₹0</div></div>
+  <div class="muted" id="entryCount"></div>
+ </div>
+ <div class="panel">
+  <h2>Add an entry</h2>
+  <form id="entryForm" class="grid">
+   <div><label for="entryType">Entry type</label><select id="entryType"><option value="bill">＋ Bill / added amount</option><option value="payment">− Payment received</option></select></div>
+   <div><label for="entryAmount">Amount (₹)</label><input id="entryAmount" type="number" min="0.01" step="0.01" required placeholder="0.00"></div>
+   <div><label for="entryDate">Date</label><input id="entryDate" type="date" required></div>
+   <div><label for="entryNote">Note (optional)</label><input id="entryNote" maxlength="100" placeholder="Bill no. / payment note"></div>
+   <button class="primary full" type="submit">Save entry</button>
+  </form>
+ </div>
+ <div class="panel">
+  <div class="row"><h2 style="margin:0">Account history</h2><span class="muted">Balance after each entry</span></div>
+  <div id="history"></div>
+ </div>
+</section>
+</main>
+<script>
+const KEY='babashoes_capital_v2';
+const $=s=>document.querySelector(s);
+const money=v=>'₹'+(Number(v)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+let parties=[];
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(saved))parties=saved}catch(e){}
+let activeId=null;
+function persist(){saveLedger()}
+const DB_NAME='baba_capital_ledger_v2',DB_STORE='state';
+let dbPromise;
+function openLedgerDB(){if(!('indexedDB' in window))return Promise.reject(new Error('IndexedDB unavailable'));if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(DB_STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});return dbPromise}
+async function saveLedger(){try{const db=await openLedgerDB();await new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(parties,'parties');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(err){try{localStorage.setItem(KEY,JSON.stringify(parties))}catch(e){alert('Could not save this ledger. Download a backup and free browser storage space.')}}}
+async function loadLedger(){try{const db=await openLedgerDB();const data=await new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get('parties');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(Array.isArray(data)){parties=data;return} }catch(e){}try{const old=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(old)){parties=old;await saveLedger()}}catch(e){}}
+
+function balance(p){return Number(p.openingAmount||0)+p.entries.reduce((sum,e)=>sum+e.amount,0)}
+function dateLabel(s){if(!s)return '—';const [y,m,d]=s.split('-');return d+'/'+m+'/'+y}
+function renderList(){
+ $('#partyCount').textContent=parties.length+' '+(parties.length===1?'party':'parties');
+ $('#partyList').innerHTML=parties.length?parties.map(p=>'<button class="party" data-open="'+esc(p.id)+'"><span class="row"><strong>'+esc(p.name)+'</strong><span class="balance '+(balance(p)>=0?'positive':'negative')+'">'+money(balance(p))+'</span></span><small>'+p.entries.length+' entries · Started '+dateLabel(p.openingDate)+'</small></button>').join(''):'<div class="empty">No parties yet. Add the first party above.</div>';
+}
+function showList(){activeId=null;$('#detailView').classList.add('hidden');$('#listView').classList.remove('hidden');renderList()}
+function showParty(id){activeId=id;$('#listView').classList.add('hidden');$('#detailView').classList.remove('hidden');renderDetail()}
+function renderDetail(){
+ const p=parties.find(x=>x.id===activeId);if(!p)return showList();
+ const bal=balance(p);$('#detailName').textContent=p.name;$('#currentBalance').textContent=money(bal);$('#currentBalance').className='balance '+(bal>=0?'positive':'negative');$('#entryCount').textContent=p.entries.length+' recorded entries';
+ const rows=[{id:'opening',type:'opening',date:p.openingDate,note:'Starting balance',amount:p.openingAmount,balance:p.openingAmount},...p.entries.map(e=>({...e}))];const visibleRows=rows.slice(-200);
+ $('#history').innerHTML=(rows.length>200?'<p class="hint">Showing the latest 200 of '+rows.length.toLocaleString('en-IN')+' ledger lines.</p>':'')+(visibleRows.length?visibleRows.map(e=>{const isPlus=e.type!=='payment';return '<div class="entry"><div class="sign '+(isPlus?'plus':'minus')+'">'+(e.type==='opening'?'•':isPlus?'+':'−')+'</div><div><div class="entry-title">'+(e.type==='opening'?'Opening balance':isPlus?'Bill / amount added':'Payment received')+'</div><div class="entry-meta">'+dateLabel(e.date)+(e.note?' · '+esc(e.note):'')+'</div></div><div><div class="entry-amount '+(isPlus?'positive':'negative')+'">'+(isPlus?'+':'−')+money(Math.abs(e.amount))+'</div><div class="entry-balance">Balance: '+money(e.balance)+'</div></div></div>'}).join('') :'<div class="empty">No entries recorded.</div>');
+}
+$('#partyForm').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('#partyName').value.trim();if(!name)return;
+ if(parties.some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('A party with this name already exists.');
+ const amount=Number($('#opening').value);if(!Number.isFinite(amount))return;
+ parties.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),name,openingAmount:amount,openingDate:$('#openingDate').value,entries:[]});
+ persist();e.target.reset();$('#opening').value='0';$('#openingDate').value=today();renderList();
+});
+$('#entryForm').addEventListener('submit',e=>{
+ e.preventDefault();const p=parties.find(x=>x.id===activeId);if(!p)return;
+ const amount=Number($('#entryAmount').value);if(!Number.isFinite(amount)||amount<=0)return alert('Enter an amount greater than zero.');
+ const type=$('#entryType').value;const signed=type==='payment'?-amount:amount;
+ const next=balance(p)+signed;
+ p.entries.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),type,date:$('#entryDate').value,amount:signed,note:$('#entryNote').value.trim(),balance:next});
+ persist();e.target.reset();$('#entryDate').value=today();renderDetail();
+});
+$('#partyList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)showParty(b.dataset.open)});
+$('#backBtn').addEventListener('click',showList);
+
+function parseBulkDate(s){if(!s)return null;let m=s.trim().match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(m){const d=new Date(+m[3],+m[2]-1,+m[1]);if(d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[1])return d}m=s.trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);if(m){const d=new Date(+m[1],+m[2]-1,+m[3]);if(d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3])return d}return null}
+function fmtDate(d){return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()}
+function isoLocalDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayNum(d){return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)}
+function fromDay(n){const d=new Date(n*86400000);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
+function median(a){a=[...a].sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:Math.round((a[a.length/2-1]+a[a.length/2])/2)}
+let bulkPlan=null;
+function buildBulkPlan(){
+ const raw=$('#bulkText').value,lines=raw.split(/\\r?\\n/),rows=[];let errors=[];
+ for(let i=0;i<lines.length;i++){const s=lines[i].trim();if(!s)continue;const parts=s.split('|');if(parts.length>2){errors.push('Line '+(i+1)+': use Date | Amount');continue}
+  const dateText=parts.length===2?parts[0].trim():'';const val=(parts.length===2?parts[1]:parts[0]).trim();const date=dateText?parseBulkDate(dateText):null;
+  if(dateText&&!date){errors.push('Line '+(i+1)+': invalid date');continue}
+  const signed=val.match(/^\\(\\s*([+-])\\s*\\)\\s*([\\d,]+(?:\\.\\d{1,2})?)$/);
+  const number=val.match(/^([\\d,]+(?:\\.\\d{1,2})?)$/);
+  if(signed){const n=Number(signed[2].replace(/,/g,''));if(!Number.isFinite(n)||n<=0){errors.push('Line '+(i+1)+': invalid amount');continue}rows.push({line:i+1,date,rawDate:dateText,type:signed[1]==='+'?'bill':'payment',amount:signed[1]==='+'?n:-n})}
+  else if(number){const n=Number(number[1].replace(/,/g,''));if(!Number.isFinite(n)){errors.push('Line '+(i+1)+': invalid balance');continue}rows.push({line:i+1,date,rawDate:dateText,type:'check',amount:n})}
+  else errors.push('Line '+(i+1)+': unrecognized amount');
+ }
+ if(errors.length)return {errors,rows:[]};if(!rows.length)return {errors:['No usable entries found.'],rows:[]};
+ const dated=rows.map((r,i)=>r.date?{i,day:dayNum(r.date)}:null).filter(Boolean);
+ rows.forEach((r,i)=>{if(r.date){r.estimated=false;return}
+  const near=dated.map(x=>({distance:Math.abs(x.i-i),day:x.day})).sort((a,b)=>a.distance-b.distance).slice(0,10);
+  if(!near.length){r.estimated=false;r.unresolved=true;return}
+  const counts=new Map();near.forEach(x=>counts.set(x.day,(counts.get(x.day)||0)+1));
+  const modes=[...counts.entries()].sort((a,b)=>b[1]-a[1]);let chosen;
+  if(modes[0][1]>=2&&(modes.length===1||modes[0][1]>modes[1][1]))chosen=modes[0][0];
+  else chosen=median(near.map(x=>x.day));
+  r.date=fromDay(chosen);r.estimated=true;
+ });
+ const unresolved=rows.filter(r=>r.unresolved).length;if(unresolved)return {errors:['Some rows have no date and there are no nearby dated rows to estimate from. Add at least one dated row around them.'],rows};
+ let running=null,transactions=[],checks=[],warnings=[];
+ rows.forEach(r=>{if(r.type==='check'){if(running===null){running=r.amount;transactions.push({date:r.date,type:'opening',amount:r.amount,balance:running,note:'Opening balance from bulk import',estimated:r.estimated,sourceLine:r.line});checks.push({line:r.line,ok:true,opening:true,expected:r.amount,actual:r.amount})}else{const ok=Math.abs(running-r.amount)<0.005;checks.push({line:r.line,ok,expected:r.amount,actual:running});if(!ok)warnings.push('Line '+r.line+' expected '+money(r.amount)+' but calculated '+money(running));}}else if(running===null){if(r.type!=='bill'){warnings.push('Line '+r.line+': first amount must be an opening balance.');return}running=0;transactions.push({date:r.date,type:'opening',amount:0,balance:0,note:'Bulk import opening balance (zero)',estimated:r.estimated,sourceLine:r.line});running+=r.amount;transactions.push({date:r.date,type:'bill',amount:r.amount,balance:running,note:'Bulk import',estimated:r.estimated,sourceLine:r.line})}else{running+=r.amount;transactions.push({date:r.date,type:r.type,amount:r.amount,balance:running,note:'Bulk import',estimated:r.estimated,sourceLine:r.line})}});
+ return {errors:[],rows,transactions,checks,warnings,ending:running,estimated:rows.filter(r=>r.estimated).length,checksCount:checks.length};
+}
+function renderBulkPreview(plan){
+ const box=$('#bulkPreview');box.classList.remove('hidden');if(plan.errors.length){box.innerHTML='<div class="preview-summary danger">'+plan.errors.map(esc).join('<br>')+'</div>';return}
+ bulkPlan=plan;const sample=plan.transactions.slice(0,100);
+ box.innerHTML='<div class="preview-summary"><b>'+plan.rows.length.toLocaleString('en-IN')+' input lines</b> · '+plan.transactions.length.toLocaleString('en-IN')+' ledger entries · '+plan.estimated+' estimated dates<br>Ending balance: <b>'+money(plan.ending)+'</b><br>'+plan.checks.length+' balance checks · '+plan.warnings.length+' mismatch(es)'+(plan.warnings.length?'<div class="danger">'+plan.warnings.slice(0,8).map(esc).join('<br>')+'</div>':'')+'</div><div class="preview-table-wrap"><table class="preview-table"><thead><tr><th>Line</th><th>Date</th><th>Type</th><th>Amount</th><th>Balance</th><th>Date status</th></tr></thead><tbody>'+sample.map(t=>'<tr><td>'+t.sourceLine+'</td><td>'+fmtDate(t.date)+'</td><td>'+esc(t.type)+'</td><td>'+money(t.amount)+'</td><td>'+money(t.balance)+'</td><td class="'+(t.estimated?'status-estimated':'status-verified')+'">'+(t.estimated?'Estimated':'Verified')+'</td></tr>').join('')+'</tbody></table></div><p class="hint">Preview shows the first 100 ledger entries. '+(plan.transactions.length>100?'All '+plan.transactions.length.toLocaleString('en-IN')+' entries will be imported.':'')+'</p><button class="primary" id="confirmBulkBtn" type="button">Import '+plan.transactions.length.toLocaleString('en-IN')+' entries</button>';
+ $('#confirmBulkBtn').addEventListener('click',importBulk);
+}
+async function importBulk(){
+ if(!bulkPlan||bulkPlan.errors.length)return;
+ const name=prompt('Party name for this imported ledger:');if(!name||!name.trim())return;
+ if(parties.some(p=>p.name.toLowerCase()===name.trim().toLowerCase())){alert('That party already exists. Choose a different name.');return}
+ const opening=bulkPlan.transactions.find(t=>t.type==='opening'||t.type==='bill');
+ let openingAmount=0,entries=bulkPlan.transactions;
+ if(opening&&opening.type==='opening'){openingAmount=opening.amount;entries=entries.filter(t=>t!==opening)}
+ else if(entries.length&&entries[0].type==='bill'){openingAmount=0}
+ const firstDate=entries[0]?.date||new Date();
+ const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:name.trim(),openingAmount,openingDate:isoLocalDate(firstDate),bulkSource:$('#bulkText').value,bulkChecks:bulkPlan.checks,bulkWarnings:bulkPlan.warnings,entries:entries.map(t=>({id:String(t.sourceLine)+'-'+Math.random().toString(36).slice(2),type:t.type,date:isoLocalDate(t.date),amount:t.amount,note:t.note+(t.estimated?' [DATE ESTIMATED]':''),balance:t.balance,estimatedDate:t.estimated,sourceLine:t.sourceLine}))};
+ parties.push(p);await saveLedger();alert('Imported '+p.entries.length.toLocaleString('en-IN')+' entries.');$('#bulkPreview').classList.add('hidden');bulkPlan=null;$('#bulkText').value='';renderList();
+}
+$('#previewBtn').addEventListener('click',()=>renderBulkPreview(buildBulkPlan()));
+$('#clearBulkBtn').addEventListener('click',()=>{$('#bulkText').value='';$('#bulkPreview').classList.add('hidden');bulkPlan=null});
+$('#backupBtn').addEventListener('click',()=>{const payload={format:'baba-capital-backup',version:1,exportedAt:new Date().toISOString(),parties};const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='baba-capital-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('#restoreBtn').addEventListener('click',()=>$('#restoreFile').click());
+$('#restoreFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='baba-capital-backup'||!Array.isArray(data.parties))throw new Error('This is not a valid Capital Ledger backup.');if(!confirm('Restore '+data.parties.length+' parties? This replaces the current Capital Ledger data. Download a backup first if needed.'))return;parties=data.parties;await saveLedger();showList();alert('Backup restored.')}catch(err){alert(err.message||'Could not read backup file.')}finally{e.target.value=''}});
+$('#openingDate').value=today();$('#entryDate').value=today();loadLedger().then(renderList);
+
+</script>
+</body>
+</html>
