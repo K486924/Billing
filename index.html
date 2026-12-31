@@ -238,7 +238,7 @@ function billImagePages(no){
 const b=S.bills.find(x=>x.no==no);if(!b)throw Error('Bill not found');
 const W=1240,M=64,ROW=62,PER=14,items=b.items||[],pages=[];
 for(let start=0;start<items.length;start+=PER){
-const part=items.slice(start,start+PER),last=start+PER>=items.length,extra=last?((b.charges||[]).filter(z=>+z.a).length+(+b.old?1:0)):0,tableY=500,headH=70,bodyY=570,summaryH=last?(extra*54+3*66+24):0,H=Math.max(1050,bodyY+part.length*ROW+summaryH+(last?100:70)+M);
+const part=items.slice(start,start+PER),last=start+PER>=items.length,extra=last?((b.charges||[]).filter(z=>+z.a).length+(+b.old?1:0)):0,tableY=500,headH=70,bodyY=570,summaryH=last?((extra+1)*54+3*66+24):0,H=Math.max(1050,bodyY+part.length*ROW+summaryH+(last?100:70)+M);
 const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#171717';x.fillStyle='#111';x.lineWidth=3;x.strokeRect(28,28,W-56,H-56);
 const txt=(s,xx,yy,size=30,bold=false,align='left')=>{x.font=(bold?'700 ':'400 ')+size+'px Arial,sans-serif';x.textAlign=align;x.fillStyle='#111';x.fillText(String(s??''),xx,yy)};
 const ln=(a,b,d,e,w=3)=>{x.lineWidth=w;x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke()};
@@ -253,7 +253,7 @@ ln(M,bodyY,W-M,bodyY,3);
 txt('CATEGORY',(cols[0]+cols[1])/2,hy+46,32,true,'center');txt('Qty.',(cols[1]+cols[2])/2,hy+46,32,true,'center');txt('Rate',(cols[2]+cols[3])/2,hy+46,32,true,'center');
 part.forEach((it,i)=>{const y=bodyY+i*ROW;if(i)ln(M,y,W-M,y,2);const category=it.category||S.brandCategories[brandOf(it.name)]||'Uncategorized';wrap(category,cols[1]-cols[0]-30,24).slice(0,2).forEach((v,j)=>txt(v,M+15,y+27+j*27,24));txt(it.qty,(cols[1]+cols[2])/2,y+38,26,false,'center');txt('₹'+n(it.rate),(cols[2]+cols[3])/2,y+38,25,false,'center')});
 let bottom=bodyY+part.length*ROW;
-if(last){const sums=[];(b.charges||[]).filter(z=>+z.a).forEach(z=>sums.push([z.l||'Charge',+z.a]));if(+b.old)sums.push(['Old balance',+b.old]);sums.forEach(z=>{ln(W-M-430,bottom,W-M,bottom,2);txt(z[0],W-M-406,bottom+36,25);txt('₹'+n(z[1]),W-M-18,bottom+36,25,true,'right');bottom+=54});ln(W-M-430,bottom,W-M,bottom,2);
+if(last){const sums=[];(b.charges||[]).filter(z=>+z.a).forEach(z=>sums.push([z.l||'Charge',+z.a]));const currentBill=items.reduce((sum,it)=>sum+(Number(it.rate)||0)*(Number(it.qty)||0),0)+(b.charges||[]).reduce((sum,z)=>sum+(Number(z.a)||0),0);sums.push(['Current Bill',currentBill]);if(+b.old)sums.push(['Old balance',+b.old]);sums.forEach(z=>{ln(W-M-430,bottom,W-M,bottom,2);txt(z[0],W-M-406,bottom+36,25);txt('₹'+n(z[1]),W-M-18,bottom+36,25,true,'right');bottom+=54});ln(W-M-430,bottom,W-M,bottom,2);
 [['Total',b.total,false],['Paid',b.paid,false],['NET TOTAL',b.total-b.paid,true]].forEach((z,i)=>{bottom+=i?66:62;ln(W-M-430,bottom-52,W-M,bottom-52,2);txt(z[0],W-M-406,bottom-10,z[2]?32:30,z[2]);txt('₹'+n(z[1]),W-M-18,bottom-10,z[2]?32:30,true,'right')});bottom+=45;txt('KEEP THIS BILL FOR FUTURE REFERENCE.',W/2,bottom,25,true,'center')}
 else{bottom+=42;txt('Continued on next page…',W/2,bottom,24,false,'center')}
 const out=document.createElement('canvas');out.width=W;out.height=Math.min(H,bottom+35);out.getContext('2d').drawImage(cv,0,0,W,out.height,0,0,W,out.height);pages.push(new Promise((resolve,reject)=>out.toBlob(blob=>blob?resolve(blob):reject(Error('Image rendering failed')),'image/png')));
